@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.18)
+project(slm_quantitative LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Writes build/compile_commands.json so the editor sees the same include paths as the compiler.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# Point CMake at LibTorch with -DCMAKE_PREFIX_PATH=... (see README).
+find_package(Torch REQUIRED)
+
+add_library(slm
+  src/encoder/attention.cpp
+  src/encoder/multi_head_attention.cpp
+  src/encoder/add_norm.cpp
+  src/encoder/encoder_block.cpp
+  src/tokenizer/token_embedding.cpp
+  src/positional/positional_encoding.cpp
+  src/classifier/classifier_head.cpp
+  src/bert.cpp)
+target_include_directories(slm PUBLIC src)
+target_link_libraries(slm PUBLIC "${TORCH_LIBRARIES}")
+
+enable_testing()
+add_executable(test_attention tests/test_attention.cpp)
+target_link_libraries(test_attention PRIVATE slm)
+add_test(NAME attention COMMAND test_attention)
+
+add_executable(test_multi_head_attention tests/test_multi_head_attention.cpp)
+target_link_libraries(test_multi_head_attention PRIVATE slm)
+add_test(NAME multi_head_attention COMMAND test_multi_head_attention)
+
+add_executable(test_add_norm tests/test_add_norm.cpp)
+target_link_libraries(test_add_norm PRIVATE slm)
+add_test(NAME add_norm COMMAND test_add_norm)
+
+add_executable(test_encoder_block tests/test_encoder_block.cpp)
+target_link_libraries(test_encoder_block PRIVATE slm)
+add_test(NAME encoder_block COMMAND test_encoder_block)
+
+add_executable(test_token_embedding tests/test_token_embedding.cpp)
+target_link_libraries(test_token_embedding PRIVATE slm)
+add_test(NAME token_embedding COMMAND test_token_embedding)
+
+add_executable(test_positional_encoding tests/test_positional_encoding.cpp)
+target_link_libraries(test_positional_encoding PRIVATE slm)
+add_test(NAME positional_encoding COMMAND test_positional_encoding)
+
+add_executable(test_classifier_head tests/test_classifier_head.cpp)
+target_link_libraries(test_classifier_head PRIVATE slm)
+add_test(NAME classifier_head COMMAND test_classifier_head)
+
+add_executable(test_bert tests/test_bert.cpp)
+target_link_libraries(test_bert PRIVATE slm)
+add_test(NAME bert COMMAND test_bert)
+
+# Windows only: the LibTorch DLLs must sit next to the test executable.
+if(MSVC)
+  file(GLOB TORCH_DLLS "${TORCH_INSTALL_PREFIX}/lib/*.dll")
+  add_custom_command(TARGET test_attention POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${TORCH_DLLS}
+            $<TARGET_FILE_DIR:test_attention>)
+endif()

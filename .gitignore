@@ -1,0 +1,13 @@
+build/
+libtorch/
+data/
+*.zip
+.vscode/
+.idea/
+.DS_Store
+.cache/
+# Claude was use to help me set up tests for TDD. 
+CLAUDE.md 
+AGENTS.md
+.claude/
+BERT_pipeline.html
