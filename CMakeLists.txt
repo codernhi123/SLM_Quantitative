@@ -20,6 +20,7 @@ add_library(slm
   src/tokenizer/token_embedding.cpp
   src/positional/positional_encoding.cpp
   src/classifier/classifier_head.cpp
+  src/data/data_generator.cpp
   src/bert.cpp)
 target_include_directories(slm PUBLIC src)
 target_link_libraries(slm PUBLIC "${TORCH_LIBRARIES}")
