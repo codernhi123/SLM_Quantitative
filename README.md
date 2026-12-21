@@ -66,6 +66,24 @@ gitignored `data/` directory. Include the header as `"training/toygen/data_gener
 The build supports a header-only generator and automatically picks up
 `src/training/toygen/data_generator.cpp` when present.
 
+### Financial PhraseBank
+
+Run `python3 scripts/prepare_phrasebank.py` to download and prepare the
+[Financial PhraseBank v1.0 dataset](https://huggingface.co/datasets/takala/financial_phrasebank)
+by Malo et al. (2014), licensed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+The script uses the Python standard library and caches the archive in
+`data/phrasebank/` alongside the original license and documentation.
+
+The script uses the 50% agreement set, normalizes whitespace, merges
+case-insensitive duplicates and excludes conflicting labels. It writes
+three deterministic, class-stratified UTF-8 files with a header and two
+tab-separated columns, `label` and `sentence`. Labels are 0 (negative),
+1 (neutral) and 2 (positive).
+
+Fit the tokenizer and model on `train.tsv` (3,870 sentences). Use
+`validation.tsv` (483) for tuning and reserve `test.tsv` (483) for final
+comparisons.
+
 ### Reference values
 
 The LayerNorm and encoder-block reference script uses the Python standard
