@@ -1,5 +1,5 @@
-#include "encoder/multi_head_attention.h"
-#include "encoder/attention.h"
+#include "bert/encoder/multi_head_attention.h"
+#include "bert/encoder/attention.h"
 #include <bits/stdc++.h>
 
 #include <stdexcept>

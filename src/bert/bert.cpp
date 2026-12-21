@@ -1,8 +1,8 @@
-#include "bert.h"
-#include "classifier/classifier_head.h"
-#include "encoder/encoder_block.h"
-#include "positional/positional_encoding.h"
-#include "tokenizer/token_embedding.h"
+#include "bert/bert.h"
+#include "bert/classifier/classifier_head.h"
+#include "bert/encoder/encoder_block.h"
+#include "bert/positional/positional_encoding.h"
+#include "bert/tokenizer/token_embedding.h"
 #include <c10/core/TensorImpl.h>
 #include <torch/nn/modules/container/modulelist.h>
 

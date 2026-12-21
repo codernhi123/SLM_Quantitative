@@ -1,4 +1,4 @@
-#include "encoder/attention.h"
+#include "bert/encoder/attention.h"
 
 #include <ATen/ops/_masked_softmax.h>
 #include <ATen/ops/masked_fill.h>

@@ -1,4 +1,4 @@
-#include "positional/positional_encoding.h"
+#include "bert/positional/positional_encoding.h"
 
 #include <bits/stdc++.h>
 #include <stdexcept>

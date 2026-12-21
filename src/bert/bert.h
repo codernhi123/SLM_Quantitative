@@ -5,9 +5,9 @@
 #include <torch/nn/pimpl.h>
 #include <torch/torch.h>
 
-#include "tokenizer/token_embedding.h"
-#include "positional/positional_encoding.h"
-#include "classifier/classifier_head.h"
+#include "bert/tokenizer/token_embedding.h"
+#include "bert/positional/positional_encoding.h"
+#include "bert/classifier/classifier_head.h"
 
 namespace slm {
 

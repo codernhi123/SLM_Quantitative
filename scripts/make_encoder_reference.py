@@ -12,7 +12,7 @@ against the values already hard-coded in tests/test_multi_head_attention.cpp,
 which are known to pass. If the matmul/softmax helpers were wrong, that check
 fails first.
 
-Convention, matching src/encoder/multi_head_attention.cpp: weights act on the right,
+Convention, matching src/bert/encoder/multi_head_attention.cpp: weights act on the right,
 as `x @ W`, so a weight matrix is [in_features, out_features]. That is the
 transpose of what torch::nn::Linear stores.
 """

@@ -1,4 +1,4 @@
-#include "encoder/add_norm.h"
+#include "bert/encoder/add_norm.h"
 
 #include <bits/stdc++.h>
 #include <torch/torch.h>
@@ -12,8 +12,7 @@ LayerNormImpl::LayerNormImpl(int64_t d_model, double eps) {
 }
 
 torch::Tensor LayerNormImpl::forward(const torch::Tensor& x) {
-    torch::Tensor mean = x.mean(-1, true);
-    torch::Tensor var = x.var(-1, false, true);
+    auto [var, mean] = torch::var_mean(x, -1, false, true);
     torch::Tensor norm = (x - mean) / sqrt(var + _eps);
     return gamma * norm + beta;
 }

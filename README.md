@@ -1,78 +1,78 @@
 # SLM_Quantitative
 
-A tiny BERT-style encoder written from scratch in C++, trained to classify
+A tiny BERT-style encoder written from scratch in C++20, designed to classify
 financial headlines as positive, negative or neutral.
 
-LibTorch is used only for tensors and autograd. Attention, LayerNorm,
-positional encoding and the encoder block are written by hand:
-`torch::nn::MultiheadAttention` and `torch::nn::TransformerEncoder` are banned.
+The encoder and classifier are implemented. The next milestone is training
+on a toy task that asks whether the first token after `[CLS]` appears again
+later in the sequence.
 
-The project is assisted with Claude Code for guidance.
+The project uses LibTorch for tensors, autograd and module registration.
+Attention, LayerNorm, positional encoding and the encoder block are
+hand-written. The project excludes built-in attention and transformer layers.
+
+Claude Code and Codex have assisted with guidance with Libtorch API and testing/visualization, I am still reponsible for the main design/architectural code.
+
+Kudos to 3B1B for awesome NeuralNet/Transformer and Cross-Entropy/Compression series.
+
 ## Setup
 
-You need CMake 3.18+ and a C++20 compiler. `libtorch/` is gitignored, so a
-fresh clone has no LibTorch and you have to fetch it first.
+Use Linux or WSL with GCC, C++20 support and CMake 3.20 or newer. The
+`ctest --test-dir` command below requires CMake 3.20. On Windows, run these
+commands inside WSL. Several source files use the GCC header `bits/stdc++.h`.
 
-### 1. Get LibTorch
+### 1. Configure with LibTorch
 
-This is a C++ project, so you want the **LibTorch C++ zip**, not the Python
-package. From the repo root:
+From the repository root, choose one of the following options.
+
+**Existing PyTorch installation**
+
+A PyTorch installation includes the C++ libraries and CMake configuration.
+Activate the virtual environment containing PyTorch, then run the following
+command. [PyTorch C++ installation guide](https://docs.pytorch.org/cppdocs/installing.html)
 
 ```sh
-curl -L -o libtorch.zip \
+cmake -S . -B build \
+  -DCMAKE_PREFIX_PATH="$(python -c 'import torch; print(torch.utils.cmake_prefix_path)')"
+```
+
+**Standalone LibTorch archive**
+
+For a CPU-only Linux x86-64 build, download and extract LibTorch into the
+gitignored `libtorch/` directory. This example uses version 2.7.1.
+
+```sh
+curl -fL -o libtorch.zip \
   "https://download.pytorch.org/libtorch/cpu/libtorch-cxx11-abi-shared-with-deps-2.7.1%2Bcpu.zip"
-unzip -q libtorch.zip        # creates ./libtorch
-rm libtorch.zip
+unzip -q libtorch.zip
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$PWD/libtorch"
 ```
-
-167 MB. `cxx11-abi` is the right variant on modern Linux; the `pre-cxx11`
-build is for old toolchains. For other platforms or a newer release, see
-https://pytorch.org/get-started/locally/ (pick LibTorch + C++ + CPU) or list
-what is available with:
-
-```sh
-curl -s https://download.pytorch.org/libtorch/cpu/ \
-  | grep -oE 'libtorch-cxx11-abi-shared-with-deps-[0-9.]+%2Bcpu\.zip'
-```
-
-Do **not** use `pip install torch` for this. On Debian and Ubuntu it fails
-with `error: externally-managed-environment` (PEP 668), and even inside a
-venv it pulls a multi-gigabyte wheel just to get the same C++ libraries.
 
 ### 2. Build and test
 
 ```sh
-cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-  -DCMAKE_PREFIX_PATH="$PWD/libtorch"
 cmake --build build -j4
 ctest --test-dir build --output-on-failure
 ```
 
-Day to day, only the last two commands are needed. Re-run `cmake -S . -B build`
-only when `build/` is missing or you add a file to `CMakeLists.txt`.
+CMake exports `build/compile_commands.json` for clangd. Each test suite can
+also run directly to show individual results, for example
+`./build/test_encoder_block`.
 
-`CMAKE_EXPORT_COMPILE_COMMANDS` writes `build/compile_commands.json`, which
-clangd finds on its own. Without it clangd reports `undeclared identifier
-'torch'` on every file.
+### Toy data generator
 
-Each suite is also a plain executable that prints a `[PASS]`/`[FAIL]` line per
-test, which is more useful than ctest while implementing:
-
-```sh
-./build/test_encoder_block
-```
-
-On Windows add `--config Release` to the build and test commands.
+Keep the generator source in `src/training/toygen/` and generated datasets in the
+gitignored `data/` directory. Include the header as `"training/toygen/data_generator.h"`.
+The build supports a header-only generator and automatically picks up
+`src/training/toygen/data_generator.cpp` when present.
 
 ### Reference values
 
-`scripts/make_encoder_reference.py` regenerates the expected numbers in the
-LayerNorm and encoder-block tests. It is standard-library only, so any
-`python3` runs it with nothing installed:
+The LayerNorm and encoder-block reference script uses the Python standard
+library. The attention reference script requires NumPy. Run each command
+with a Python interpreter that has the required dependencies.
 
 ```sh
 python3 scripts/make_encoder_reference.py
+python3 scripts/make_reference.py
 ```
-
-`scripts/make_reference.py` covers the attention tests but needs NumPy, which
-is not installed here.

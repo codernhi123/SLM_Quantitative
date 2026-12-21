@@ -1,5 +1,5 @@
-#include "encoder/encoder_block.h"
-#include "encoder/add_norm.h"
+#include "bert/encoder/encoder_block.h"
+#include "bert/encoder/add_norm.h"
 
 #include <ATen/ops/gelu.h>
 

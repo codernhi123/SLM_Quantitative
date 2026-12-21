@@ -1,4 +1,4 @@
-#include "tokenizer/token_embedding.h"
+#include "bert/tokenizer/token_embedding.h"
 
 #include <exception>
 #include <iostream>

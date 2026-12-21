@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "encoder/encoder_block.h"
+#include "bert/encoder/encoder_block.h"
 
 namespace {
 

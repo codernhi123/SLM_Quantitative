@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "encoder/add_norm.h"
+#include "bert/encoder/add_norm.h"
 
 namespace {
 

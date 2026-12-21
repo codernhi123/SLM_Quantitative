@@ -2,8 +2,8 @@
 
 #include <torch/torch.h>
 
-#include "encoder/add_norm.h"
-#include "encoder/multi_head_attention.h"
+#include "bert/encoder/add_norm.h"
+#include "bert/encoder/multi_head_attention.h"
 
 namespace slm {
 

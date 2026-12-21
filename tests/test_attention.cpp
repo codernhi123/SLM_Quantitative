@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "encoder/attention.h"
+#include "bert/encoder/attention.h"
 
 namespace {
 
