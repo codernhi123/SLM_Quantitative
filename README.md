@@ -11,7 +11,7 @@ The project uses LibTorch for tensors, autograd and module registration.
 Attention, LayerNorm, positional encoding and the encoder block are
 hand-written. The project excludes built-in attention and transformer layers.
 
-Claude Code and Codex have assisted with guidance with Libtorch API and testing/visualization, I am still reponsible for the main design/architectural code.
+Codex have assisted with guidance with Libtorch API and testing/visualization, I am still reponsible for the main design/architectural code.
 
 Kudos to 3B1B for awesome NeuralNet/Transformer and Cross-Entropy/Compression series.
 
@@ -63,8 +63,8 @@ also run directly to show individual results, for example
 
 Keep the generator source in `src/training/toygen/` and generated datasets in the
 gitignored `data/` directory. Include the header as `"training/toygen/data_generator.h"`.
-The build supports a header-only generator and automatically picks up
-`src/training/toygen/data_generator.cpp` when present.
+CMake compiles `src/training/toygen/data_generator.cpp` into the `slm` library.
+Run `./build/slm_train` to train and evaluate BERT on the toy task.
 
 ### Financial PhraseBank
 

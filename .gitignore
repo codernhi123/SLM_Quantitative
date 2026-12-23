@@ -11,5 +11,6 @@ data/
 # Architectural design and codes were manually written/chosen. 
 CLAUDE.md 
 AGENTS.md
+GEMINI.md
 .claude/
 BERT_pipeline.html

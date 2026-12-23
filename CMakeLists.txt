@@ -12,9 +12,6 @@ endif()
 # Point CMake at LibTorch with -DCMAKE_PREFIX_PATH=... (see README).
 find_package(Torch REQUIRED)
 
-# Detect the optional implementation on the next build, including after a header-only start.
-file(GLOB TOYGEN_SOURCE CONFIGURE_DEPENDS "src/training/toygen/data_generator.cpp")
-
 add_library(slm
   src/bert/encoder/attention.cpp
   src/bert/encoder/multi_head_attention.cpp
@@ -24,7 +21,7 @@ add_library(slm
   src/bert/positional/positional_encoding.cpp
   src/bert/classifier/classifier_head.cpp
   src/bert/bert.cpp
-  ${TOYGEN_SOURCE}
+  src/training/toygen/data_generator.cpp
   src/training/adam.cpp
   src/training/train.cpp)
 target_include_directories(slm PUBLIC src)
