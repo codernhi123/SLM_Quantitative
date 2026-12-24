@@ -18,7 +18,6 @@
 #include "training/toygen/data_generator.h"
 #include "bert/bert.h"
 #include "training/train.h"
-#include <functional>
 
 namespace slm {
 
