@@ -13,9 +13,24 @@ enable_testing()
 
 add_library(slm_bpe src/tokenizer/bpe.cpp)
 target_include_directories(slm_bpe PUBLIC src)
+add_library(slm_word_level src/tokenizer/word_level.cpp)
+target_include_directories(slm_word_level PUBLIC src)
+add_library(slm_config src/training/config.cpp)
+target_include_directories(slm_config PUBLIC src)
+add_executable(train_tokenizer scripts/train_tokenizer.cpp)
+target_link_libraries(train_tokenizer PRIVATE slm_bpe slm_word_level slm_config)
+
 add_executable(test_bpe tests/test_bpe.cpp)
 target_link_libraries(test_bpe PRIVATE slm_bpe)
 add_test(NAME bpe COMMAND test_bpe)
+
+add_executable(test_word_level tests/test_word_level.cpp)
+target_link_libraries(test_word_level PRIVATE slm_word_level)
+add_test(NAME word_level COMMAND test_word_level)
+
+add_executable(test_config tests/test_config.cpp)
+target_link_libraries(test_config PRIVATE slm_config)
+add_test(NAME config COMMAND test_config)
 
 option(BPE_ONLY "Build just the tokenizer and its tests without LibTorch" OFF)
 if(BPE_ONLY)
@@ -35,13 +50,20 @@ add_library(slm
   src/bert/classifier/classifier_head.cpp
   src/bert/bert.cpp
   src/training/toygen/data_generator.cpp
+  src/training/phrasebank.cpp
   src/training/adam.cpp
   src/training/train.cpp)
 target_include_directories(slm PUBLIC src)
-target_link_libraries(slm PUBLIC "${TORCH_LIBRARIES}")
+target_link_libraries(slm PUBLIC slm_bpe slm_word_level slm_config "${TORCH_LIBRARIES}")
 
 add_executable(slm_train src/main.cpp)
 target_link_libraries(slm_train PRIVATE slm)
+
+add_executable(phrasebank_smoke scripts/phrasebank_smoke.cpp)
+target_link_libraries(phrasebank_smoke PRIVATE slm)
+
+add_executable(train_phrasebank scripts/train_phrasebank.cpp)
+target_link_libraries(train_phrasebank PRIVATE slm)
 
 add_executable(test_attention tests/test_attention.cpp)
 target_link_libraries(test_attention PRIVATE slm)

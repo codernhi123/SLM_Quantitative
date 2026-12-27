@@ -1,23 +1,30 @@
-#pragma once 
+#pragma once
 
-#include <bits/stdc++.h>
-#include <compare>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <queue>
-#include <stdexcept>
+#include <set>
+#include <string>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace slm {
 namespace bpe {
 
-const int32_t ARR_SIZE = 500000;
-using tpair = std::pair<std::pair<int32_t, int32_t>, int32_t>; //{{letter1, letter2}, lazy ahh freq}
+// Both use -1 internally for separators or missing links.
+using TokenId = std::int32_t;
+using NodeIndex = std::int32_t;
+using TokenPair = std::pair<TokenId, TokenId>;
+using tpair = std::pair<TokenPair, std::int32_t>; // pair and cached frequency
+inline constexpr NodeIndex ARR_SIZE = 500000;
 
 struct Node {
-    int32_t token_id; //start as ascii char -> grows to ARR_SIZE
-    int32_t prev = -1;
-    int32_t next = -1;
+    TokenId token_id = -1;
+    NodeIndex prev = -1;
+    NodeIndex next = -1;
 };
 
 struct PairHash {
@@ -29,57 +36,36 @@ struct PairHash {
     }
 };
 
-class LList { // each store a letter (made in array for maximizing performance)
+class LList {
 public:
-    LList() {
-        size = 0;
-        arr[head].next = tail;
-        arr[head].prev = -1;
-        arr[tail].next = -1;
-        arr[tail].prev = head;
+    explicit LList(std::size_t capacity = ARR_SIZE - 2);
+    void insert(TokenId tid);
+    void merge(NodeIndex idx, TokenId new_token_id);
+
+    NodeIndex next(NodeIndex idx) const { return node(idx).next; }
+    NodeIndex prev(NodeIndex idx) const { return node(idx).prev; }
+    TokenId value_tid(NodeIndex idx) const { return node(idx).token_id; }
+    TokenPair pair_at(NodeIndex idx) const {
+        return {value_tid(idx), value_tid(next(idx))};
     }
-    void insert(int32_t tid) {
-    // insert to last spot only
-        if (size+1 + 1 == ARR_SIZE) {
-            throw std::out_of_range("Insertion exceeds boundary");
-        }
-        size++;
-        auto cur = size + 1;
-        arr[cur].prev = arr[tail].prev;
-        arr[cur].next = tail;
-        arr[arr[tail].prev].next = cur;
-        arr[tail].prev = cur;
-        arr[cur].token_id = tid;
+    NodeIndex prev_tail() const { return prev(tail); }
+    NodeIndex next_head() const { return next(head); }
+    bool is_dead(NodeIndex idx) const {
+        return prev(idx) == -1 && next(idx) == -1;
     }
-    void merge(int32_t idx, int32_t new_token_id) {
-    // merge idx to idx + 1
-        if (idx >= size+2 || idx < 0) { 
-            //stupid segfault
-            throw std::invalid_argument("out-of-bounds merging");
-        }
-        if (idx == head || idx == tail || arr[idx].next == tail) {
-            //stupid but not segfault, gotta catch by us
-            throw std::invalid_argument("out-of-bounds merging");
-        }
-        if (arr[idx].prev == -1 && arr[idx].next == -1) {
-            //simply stale data left by lazy propagation.
-            return;
-        }
-        arr[arr[arr[idx].next].next].prev = idx;
-        auto dead = arr[idx].next;
-        arr[idx].next = arr[arr[idx].next].next;
-        arr[idx].token_id = new_token_id;
-        //below marks as dead
-        arr[dead].prev = -1; 
-        arr[dead].next = -1; 
-    }
-    int32_t size = 0; // reflect the size after all inserts (should happen before merging -- which we dont touch ? :v)
-    std::vector<Node> arr{ARR_SIZE};
-    int32_t head = 0;
-    int32_t tail = 1;
+
+    NodeIndex size = 0; // Total insertions, including nodes consumed by merges.
+    std::vector<Node> arr;
+    NodeIndex head = 0;
+    NodeIndex tail = 1;
+
+private:
+    Node& node(NodeIndex idx) { return arr.at(static_cast<std::size_t>(idx)); }
+    const Node& node(NodeIndex idx) const { return arr.at(static_cast<std::size_t>(idx)); }
 };
 
-struct TrainState {
+class TrainState {
+public:
     LList ll;
     struct FreqCmp {
         bool operator()(const tpair& a, const tpair& b) const {
@@ -91,13 +77,33 @@ struct TrainState {
         }
     };
     std::priority_queue<tpair, std::vector<tpair>, FreqCmp> heap;
-    std::unordered_map<std::pair<int32_t, int32_t>, std::vector<int32_t>, PairHash> occur_hmap;
-    std::unordered_map<std::pair<int32_t, int32_t>, int32_t, PairHash> freq_hmap;
+    std::unordered_map<TokenPair, std::vector<NodeIndex>, PairHash> occur_hmap;
+    std::unordered_map<TokenPair, std::int32_t, PairHash> freq_hmap;
+
+    void apply_merge(NodeIndex idx, TokenId new_token_id, std::set<TokenPair>& s);
 };
 
-enum class SpecialToken : uint32_t {
+using MergeTable = std::unordered_map<TokenPair, TokenId, PairHash>;
+
+class InferenceState {
+public:
+    using Candidate = std::pair<TokenId, NodeIndex>; // (merge ID, starting node index)
+
+    InferenceState(std::size_t input_size, const MergeTable& rules);
+
+    LList ll;
+    std::priority_queue<Candidate, std::vector<Candidate>, std::greater<Candidate>> heap;
+
+    void enqueue_pair(NodeIndex idx);
+    void apply_merge(NodeIndex idx, TokenId new_token_id);
+
+private:
+    const MergeTable& merge_table;
+};
+
+enum class SpecialToken : TokenId {
     CLS = 0,
-    UNK = 1, // for word level experiment, useless for BPE subword 
+    UNK = 1, // for word level experiment, useless for BPE subword
     PAD = 2
 };
 
@@ -105,27 +111,28 @@ class Tokenizer {
 public:
     Tokenizer();
 
-    // One sentence per line. The total budget includes special IDs and all bytes.
-    // A new training run replaces previous rules. Budgets below 259 are invalid.
-    void train(const std::string& corpus, int32_t vocab_size);
-    
-    // Raw bytes use IDs 3..258. Learned IDs start at 259 in merge order.
+    // 1 sentence per line. The total budget includes special IDs and all bytes.
+    // 1 train() called = 1 whole training phase, budgets below 259 are invalid.
+    void train(const std::string& corpus, std::int32_t vocab_budget);
+
+    // Raw bytes use IDs 3..258 (ascii/char stuff). Learned IDs start at 259 in merge order.
     // Encoding preserves the input bytes and leaves special tokens to the caller.
-    std::vector<int32_t> encode(std::string_view raw_str) const;
+    std::vector<TokenId> encode(std::string_view raw_str) const;
 
     // Actual number of IDs, including the 259 available before training.
-    int32_t vocab_size() const;
+    std::int32_t vocab_size() const;
 
-    void save(std::string file_path) const;
+    void save(const std::string& file_path) const;
 
-    void load(std::string file_path);
+    void load(const std::string& file_path);
 
-    std::string decode(const std::vector<int32_t>& tids) const;
+    std::string decode(const std::vector<TokenId>& tids) const;
 
 private:
     friend struct TokenizerTestAccess;
-    int32_t vocab_budget = 1u << 11; // 3 special IDs, 256 bytes, up to 1,789 merges
-    std::unordered_map<std::pair<int32_t, int32_t>, int32_t, PairHash> merge_table;
+    std::int32_t cur_size = 256 + 3;
+    std::int32_t vocab_budget_ = 1 << 11; // 3 special IDs, 256 bytes, up to 1,789 merges
+    MergeTable merge_table;
 };
 
 }

@@ -183,6 +183,22 @@ deterministic, class-stratified UTF-8 TSV files with header `label\tsentence`
 | `validation.tsv` | 483 | Hyperparameter tuning |
 | `test.tsv` | 483 | Final evaluation |
 
+### Experiment B
+
+From the repository root, use the full LibTorch build to fit the BPE tokenizer
+and train the three-class model.
+
+```sh
+cmake --build build --target train_tokenizer train_phrasebank -j4
+./build/train_tokenizer
+./build/train_phrasebank
+```
+
+The trainer runs 10 epochs and prints training loss, validation accuracy,
+and validation macro-F1 after each epoch. It saves the weights with the
+highest validation macro-F1 to `data/checkpoints/phrasebank_b.pt` and checks
+the score again after reloading.
+
 ### Reference Value Scripts
 
 <details>

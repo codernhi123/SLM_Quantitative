@@ -10,7 +10,8 @@
 namespace slm {
 
 double train_step(slm::Bert &model, torch::optim::Optimizer& optimizer,
-    const torch::Tensor& token_ids, const torch::Tensor& labels) {
+    const torch::Tensor& token_ids, const torch::Tensor& labels,
+    const torch::Tensor& key_padding_mask) {
     /*
         ill fastforward in bert, then the using cross-entropy (Pr[B, Q_i] = softmax([B, num_classes])) 
         as loss function (P_i = indicator function (1 as correctly labeled, 0 as cooked)).
@@ -19,7 +20,7 @@ double train_step(slm::Bert &model, torch::optim::Optimizer& optimizer,
         P/s: lol ill just use libtorch API anyway since it has less overhead, and im lazy to write my own autograd.
     */
     optimizer.zero_grad();
-    auto logits = model->forward(token_ids);
+    auto logits = model->forward(token_ids, key_padding_mask);
     auto loss = torch::nn::functional::cross_entropy(logits, labels);
     double loss_val = loss.item<double>();
     loss.backward();
