@@ -9,6 +9,19 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+enable_testing()
+
+add_library(slm_bpe src/tokenizer/bpe.cpp)
+target_include_directories(slm_bpe PUBLIC src)
+add_executable(test_bpe tests/test_bpe.cpp)
+target_link_libraries(test_bpe PRIVATE slm_bpe)
+add_test(NAME bpe COMMAND test_bpe)
+
+option(BPE_ONLY "Build just the tokenizer and its tests without LibTorch" OFF)
+if(BPE_ONLY)
+  return()
+endif()
+
 # Point CMake at LibTorch with -DCMAKE_PREFIX_PATH=... (see README).
 find_package(Torch REQUIRED)
 
@@ -30,7 +43,6 @@ target_link_libraries(slm PUBLIC "${TORCH_LIBRARIES}")
 add_executable(slm_train src/main.cpp)
 target_link_libraries(slm_train PRIVATE slm)
 
-enable_testing()
 add_executable(test_attention tests/test_attention.cpp)
 target_link_libraries(test_attention PRIVATE slm)
 add_test(NAME attention COMMAND test_attention)
